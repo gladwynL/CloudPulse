@@ -15,8 +15,9 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  line-height: 1.45;
+  /* Fixed-width figures: columns align and values do not jitter on refresh. */
+  font-variant-numeric: tabular-nums;
   /* Never let a wide child create a horizontal page scrollbar. */
   overflow-x: hidden;
 }
@@ -40,15 +41,18 @@ ol {
 }
 
 h1 {
-  font-size: 1.5rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
+  font-size: 1.625rem;
+  font-weight: 640;
+  font-stretch: 88%;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 h2 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 640;
+  font-stretch: 90%;
   line-height: 1.3;
 }
 
@@ -58,8 +62,9 @@ h3 {
 }
 
 a {
-  color: var(--accent-strong);
+  color: var(--pen);
   text-decoration: none;
+  text-underline-offset: 3px;
 }
 
 a:hover {
@@ -93,11 +98,10 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: rgb(28 76 156 / 0.2);
 }
 
 .sr-only {

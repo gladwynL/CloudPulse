@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeTimeseries } from '../../test/fixtures.ts';
 import type { TimeseriesBucket } from '../../lib/api/types.ts';
-import { buildChartData, hasChecks, hasLatency, INTERVAL_MS } from './chartData.ts';
+import { buildChartData, hasChecks, hasLatency, INTERVAL_MS, timeTicks } from './chartData.ts';
 
 const bucket = (start: string, overrides: Partial<TimeseriesBucket> = {}): TimeseriesBucket => ({
   bucket_start: start,
@@ -119,5 +119,24 @@ describe('presence helpers', () => {
   it('knows every interval width', () => {
     expect(INTERVAL_MS['1m']).toBe(60_000);
     expect(INTERVAL_MS['1d']).toBe(86_400_000);
+  });
+});
+
+describe('timeTicks', () => {
+  const HOUR = 3_600_000;
+  const end = Date.UTC(2026, 9, 28, 12, 7);
+
+  it.each([1, 24, 7 * 24, 30 * 24])('puts a readable number of ticks inside a %i h window', (h) => {
+    const start = end - h * HOUR;
+    const ticks = timeTicks(start, end);
+    expect(ticks.length).toBeGreaterThanOrEqual(3);
+    expect(ticks.length).toBeLessThanOrEqual(8);
+    expect(ticks[0]).toBeGreaterThanOrEqual(start);
+    expect(ticks.at(-1)).toBeLessThanOrEqual(end);
+  });
+
+  it('uses round local times', () => {
+    for (const t of timeTicks(end - HOUR, end)) expect(new Date(t).getMinutes() % 10).toBe(0);
+    for (const t of timeTicks(end - 7 * 24 * HOUR, end)) expect(new Date(t).getHours()).toBe(0);
   });
 });

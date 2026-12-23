@@ -1,18 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Activity,
   CircleCheck,
   CircleHelp,
   CircleX,
-  Flame,
   Plus,
   RefreshCw,
   Server,
-  ShieldAlert,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ChannelTrace } from '../../components/charts/ChannelTrace.tsx';
 import { StatusBadge } from '../../components/ui/Badges.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { PageHeader } from '../../components/ui/PageHeader.tsx';
@@ -20,10 +18,11 @@ import { EmptyState, ErrorState, LoadingState, Refreshing } from '../../componen
 import { RelativeTime } from '../../components/ui/Time.tsx';
 import type { Overview, Resource, ResourceStatus } from '../../lib/api/types.ts';
 import { keys } from '../../lib/queryKeys.ts';
-import { STATUS_ORDER } from '../../lib/utils/status.ts';
+import { STATUS_ORDER, alarmRow } from '../../lib/utils/status.ts';
 import { displayTarget, formatCount, formatMs, formatPercent } from '../../lib/utils/format.ts';
 import { useSystemStatus } from '../system/useSystemStatus.ts';
 import { IncidentCompactList } from '../incidents/IncidentList.tsx';
+import { useTimeseries } from '../metrics/hooks.ts';
 import {
   SERVICE_LIST_LIMIT,
   useActiveIncidents,
@@ -39,43 +38,39 @@ function Stat({
   tone,
   to,
   hint,
+  alarm,
 }: {
   label: string;
   value: number;
-  icon: LucideIcon;
-  tone: string;
-  to?: string;
+  icon?: LucideIcon;
+  tone?: string;
+  to: string;
   hint?: string;
+  /** Draws the figure itself in the status colour: something needs attention. */
+  alarm?: boolean;
 }) {
-  const body = (
-    <>
+  return (
+    <Link to={to} className={`stat${tone ? ` tone-${tone}` : ''}`}>
       <span className="stat__label">
-        <Icon size={15} aria-hidden="true" />
+        {Icon && <Icon size={15} aria-hidden="true" />}
         {label}
       </span>
-      <span className="stat__value">{formatCount(value)}</span>
+      <span className={`stat__value${alarm ? ' stat__value--alarm' : ''}`}>
+        {formatCount(value)}
+      </span>
       {hint && <span className="stat__hint">{hint}</span>}
-    </>
-  );
-  const style = { ['--tone' as string]: `var(--${tone})` };
-  return to ? (
-    <Link to={to} className="stat" style={style}>
-      {body}
     </Link>
-  ) : (
-    <div className="stat" style={style}>
-      {body}
-    </div>
   );
 }
 
-const SEGMENTS: { status: ResourceStatus; label: string; tone: string }[] = [
-  { status: 'HEALTHY', label: 'Healthy', tone: 'healthy' },
-  { status: 'DEGRADED', label: 'Degraded', tone: 'degraded' },
-  { status: 'DOWN', label: 'Down', tone: 'down' },
-  { status: 'UNKNOWN', label: 'Unknown', tone: 'unknown' },
+const SEGMENTS: { status: ResourceStatus; label: string; tone: string; icon: LucideIcon }[] = [
+  { status: 'HEALTHY', label: 'Healthy', tone: 'healthy', icon: CircleCheck },
+  { status: 'DEGRADED', label: 'Degraded', tone: 'degraded', icon: TriangleAlert },
+  { status: 'DOWN', label: 'Down', tone: 'down', icon: CircleX },
+  { status: 'UNKNOWN', label: 'Unknown', tone: 'unknown', icon: CircleHelp },
 ];
 
+/** The latest status of every resource: a proportional rule over the four counts it is made of. */
 export function HealthDistribution({
   counts,
   total,
@@ -85,7 +80,7 @@ export function HealthDistribution({
 }) {
   const summary = SEGMENTS.map((s) => `${counts[s.status]} ${s.label.toLowerCase()}`).join(', ');
   return (
-    <div className="stack">
+    <div className="band__health">
       <div
         className="dist"
         role="img"
@@ -94,74 +89,108 @@ export function HealthDistribution({
         {SEGMENTS.filter((s) => counts[s.status] > 0).map((s) => (
           <span
             key={s.status}
-            className="dist__seg"
-            style={{
-              width: `${(counts[s.status] / total) * 100}%`,
-              ['--tone' as string]: `var(--${s.tone})`,
-            }}
+            className={`dist__seg tone-${s.tone}`}
+            style={{ width: `${(counts[s.status] / total) * 100}%` }}
           />
         ))}
       </div>
-      <ul className="legend">
+      <div className="band__statuses">
         {SEGMENTS.map((s) => (
-          <li
+          <Stat
             key={s.status}
-            className="legend__item"
-            style={{ ['--tone' as string]: `var(--${s.tone})` }}
-          >
-            <span className="legend__swatch" aria-hidden="true" />
-            {s.label} <strong style={{ color: 'var(--text)' }}>{counts[s.status]}</strong>
-            <span className="subtle">({formatPercent((counts[s.status] / total) * 100)})</span>
-          </li>
+            label={s.label}
+            value={counts[s.status]}
+            icon={s.icon}
+            tone={s.tone}
+            to={`/resources?status=${s.status}`}
+            hint={`(${formatPercent((counts[s.status] / total) * 100)})`}
+            alarm={(s.status === 'DOWN' || s.status === 'DEGRADED') && counts[s.status] > 0}
+          />
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
 
-function ServiceList({ resources, total }: { resources: Resource[]; total: number }) {
+/** Each trace is one request per minute, so only the most severe services on screen get one. */
+const TRACE_LIMIT = 12;
+const AXIS_LABELS = ['−60 min', '−45', '−30', '−15'];
+
+function TraceCell({ resource }: { resource: Resource }) {
+  const series = useTimeseries(resource.id, '1h');
+  if (series.data) return <ChannelTrace name={resource.name} series={series.data} />;
+  return (
+    <span className="trace">
+      <span className="trace__empty">
+        {series.isError ? 'Trace unavailable' : 'Loading trace…'}
+      </span>
+    </span>
+  );
+}
+
+function ServiceChannels({ resources, total }: { resources: Resource[]; total: number }) {
   const sorted = [...resources].sort(
     (a, b) =>
       STATUS_ORDER[a.current_status] - STATUS_ORDER[b.current_status] ||
       a.name.localeCompare(b.name),
   );
   return (
-    <div className="stack">
+    <>
       <div
-        className="table-wrap"
+        className="table-wrap channels-wrap"
         role="region"
         aria-label="Monitored services, most severe first"
         tabIndex={0}
       >
-        <table className="table">
+        <table className="table channels">
           <caption className="sr-only">Monitored services, most severe first</caption>
           <thead>
             <tr>
-              <th scope="col">Service</th>
-              <th scope="col">Status</th>
-              <th scope="col" className="num">
+              <th scope="col" className="channels__name">
+                Service
+              </th>
+              <th scope="col" className="channels__status">
+                Status
+              </th>
+              <th scope="col" className="channels__axis">
+                <span className="sr-only">Last hour</span>
+                <span className="axis" aria-hidden="true">
+                  {AXIS_LABELS.map((label, i) => (
+                    <span key={label} className="axis__tick" style={{ left: `${i * 25}%` }}>
+                      {label}
+                    </span>
+                  ))}
+                  <span className="axis__tick" style={{ right: 0 }}>
+                    now
+                  </span>
+                </span>
+              </th>
+              <th scope="col" className="num channels__latency">
                 Latency
               </th>
-              <th scope="col">Last checked</th>
+              <th scope="col" className="channels__checked">
+                Last checked
+              </th>
             </tr>
           </thead>
           <tbody>
-            {sorted.map((r) => (
-              <tr key={r.id}>
+            {sorted.map((r, index) => (
+              <tr key={r.id} {...alarmRow(r.current_status)}>
                 <td>
                   <div className="cell-title">
                     <Link to={`/resources/${r.id}`}>{r.name}</Link>
-                    <span className="cell-sub truncate" style={{ maxWidth: 280 }}>
-                      {displayTarget(r.url)}
-                    </span>
+                    <span className="cell-sub truncate">{displayTarget(r.url)}</span>
                   </div>
                 </td>
-                <td>
+                <td className="channels__status-cell">
                   <StatusBadge status={r.current_status} />
                   {!r.is_enabled && <span className="cell-sub"> · paused</span>}
                 </td>
+                <td className="channels__trace">
+                  {index < TRACE_LIMIT ? <TraceCell resource={r} /> : <span className="trace" />}
+                </td>
                 <td className="num">{formatMs(r.last_response_time_ms)}</td>
-                <td>
+                <td className="channels__checked-cell">
                   <RelativeTime iso={r.last_checked_at} />
                 </td>
               </tr>
@@ -173,9 +202,21 @@ function ServiceList({ resources, total }: { resources: Resource[]; total: numbe
         {total > resources.length
           ? `Showing ${formatCount(resources.length)} of ${formatCount(total)} services (most severe first within the first ${SERVICE_LIST_LIMIT}). `
           : `All ${formatCount(total)} services shown. `}
+        {resources.length > TRACE_LIMIT && `Traces are drawn for the first ${TRACE_LIMIT}. `}
         <Link to="/resources">Open the full list</Link>
       </p>
-    </div>
+    </>
+  );
+}
+
+/** The three mark heights used under every trace. */
+function CheckMarksKey() {
+  return (
+    <svg width="22" height="14" aria-hidden="true">
+      <rect className="trace__mark tone-healthy" x="0" y="10" width="6" height="4" />
+      <rect className="trace__mark tone-degraded" x="8" y="5" width="6" height="9" />
+      <rect className="trace__mark tone-down" x="16" y="0" width="6" height="14" />
+    </svg>
   );
 }
 
@@ -192,6 +233,10 @@ export function OverviewPage() {
     void queryClient.invalidateQueries({ queryKey: keys.overview });
     void queryClient.invalidateQueries({ queryKey: keys.resources });
     void queryClient.invalidateQueries({ queryKey: keys.incidents });
+    // The traces live under each resource's own key.
+    void queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] === 'resource' && queryKey[2] === 'timeseries',
+    });
   };
 
   const header = (
@@ -259,124 +304,80 @@ export function OverviewPage() {
     <div className="page">
       {header}
 
-      <section className="grid-stats" aria-label="System summary">
+      <section className="band" aria-label="System summary">
         <Stat
           label="Resources"
           value={total}
-          icon={Server}
-          tone="info"
           to="/resources"
           hint={`${data.resources.disabled} paused`}
         />
-        <Stat
-          label="Healthy"
-          value={counts.HEALTHY}
-          icon={CircleCheck}
-          tone="healthy"
-          to="/resources?status=HEALTHY"
-        />
-        <Stat
-          label="Degraded"
-          value={counts.DEGRADED}
-          icon={TriangleAlert}
-          tone="degraded"
-          to="/resources?status=DEGRADED"
-        />
-        <Stat
-          label="Down"
-          value={counts.DOWN}
-          icon={CircleX}
-          tone="down"
-          to="/resources?status=DOWN"
-        />
-        <Stat
-          label="Unknown"
-          value={counts.UNKNOWN}
-          icon={CircleHelp}
-          tone="unknown"
-          to="/resources?status=UNKNOWN"
-        />
+        <HealthDistribution counts={counts} total={total} />
         <Stat
           label="Active incidents"
           value={data.incidents.active}
-          icon={ShieldAlert}
-          tone={data.incidents.active > 0 ? 'down' : 'healthy'}
+          tone={data.incidents.active > 0 ? 'down' : undefined}
+          alarm={data.incidents.active > 0}
           to="/incidents?state=active"
           hint={`${data.incidents.open} open · ${data.incidents.acknowledged} acknowledged`}
         />
         <Stat
           label="Firing rules"
           value={data.alert_rules.firing}
-          icon={Flame}
-          tone={data.alert_rules.firing > 0 ? 'down' : 'healthy'}
+          tone={data.alert_rules.firing > 0 ? 'down' : undefined}
+          alarm={data.alert_rules.firing > 0}
           to="/alerts?state=FIRING"
           hint={`of ${data.alert_rules.total} rules`}
         />
       </section>
 
       <div className="grid-main-side">
-        <div className="stack" style={{ gap: 'var(--space-5)' }}>
-          <section className="card" aria-labelledby="dist-title">
-            <div className="card__header">
-              <h2 id="dist-title">Health distribution</h2>
-              <span className="card__subtitle">
-                Latest status of all {formatCount(total)} resources
+        <section className="section" aria-labelledby="services-title">
+          <div className="section__header">
+            <h2 id="services-title">Service status, last hour</h2>
+            <span className="trace-key">
+              <span className="trace-key__item">
+                <span className="swatch swatch--line" aria-hidden="true" /> Response time, each on
+                its own scale
               </span>
-            </div>
-            <div className="card__body">
-              <HealthDistribution counts={counts} total={total} />
-            </div>
-          </section>
+              <span className="trace-key__item">
+                <CheckMarksKey /> Healthy, degraded and down checks
+              </span>
+            </span>
+          </div>
+          {services.isPending ? (
+            <LoadingState label="Loading services…" />
+          ) : services.isError ? (
+            <ErrorState error={services.error} onRetry={() => void services.refetch()} />
+          ) : (
+            <ServiceChannels resources={services.data.items} total={services.data.total} />
+          )}
+        </section>
 
-          <section className="section" aria-labelledby="services-title">
-            <div className="section__header">
-              <h2 id="services-title">
-                <Activity size={16} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Service
-                status
-              </h2>
-            </div>
-            {services.isPending ? (
-              <LoadingState label="Loading services…" />
-            ) : services.isError ? (
-              <ErrorState error={services.error} onRetry={() => void services.refetch()} />
-            ) : (
-              <ServiceList resources={services.data.items} total={services.data.total} />
-            )}
-          </section>
-        </div>
-
-        <div className="stack" style={{ gap: 'var(--space-5)' }}>
-          <section className="card" aria-labelledby="active-title">
-            <div className="card__header">
+        <div className="stack stack--loose">
+          <section className="log" aria-labelledby="active-title">
+            <div className="log__header">
               <h2 id="active-title">Active incidents</h2>
               <Link to="/incidents?state=active">View all</Link>
             </div>
-            <div className="card__body">
+            <div className="log__body">
               {active.isPending ? (
                 <LoadingState label="Loading incidents…" />
               ) : active.isError ? (
                 <ErrorState error={active.error} onRetry={() => void active.refetch()} />
               ) : active.data.items.length === 0 ? (
-                <p className="muted">
-                  <CircleCheck
-                    size={16}
-                    aria-hidden="true"
-                    style={{ verticalAlign: '-3px', color: 'var(--healthy)' }}
-                  />{' '}
-                  No active incidents.
-                </p>
+                <p className="muted">No active incidents.</p>
               ) : (
                 <IncidentCompactList items={active.data.items} />
               )}
             </div>
           </section>
 
-          <section className="card" aria-labelledby="recent-title">
-            <div className="card__header">
+          <section className="log" aria-labelledby="recent-title">
+            <div className="log__header">
               <h2 id="recent-title">Recently resolved</h2>
               <Link to="/incidents?state=RESOLVED">View all</Link>
             </div>
-            <div className="card__body">
+            <div className="log__body">
               {resolved.isPending ? (
                 <LoadingState label="Loading…" />
               ) : resolved.isError ? (
@@ -389,12 +390,12 @@ export function OverviewPage() {
             </div>
           </section>
 
-          <section className="card" aria-labelledby="system-title">
-            <div className="card__header">
+          <section className="log" aria-labelledby="system-title">
+            <div className="log__header">
               <h2 id="system-title">Platform</h2>
             </div>
-            <div className="card__body stack">
-              <dl className="kv" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div className="log__body">
+              <dl className="kv kv--pair" style={{ paddingTop: 'var(--space-3)' }}>
                 <div className="kv__item">
                   <dt>API</dt>
                   <dd>
@@ -416,7 +417,7 @@ export function OverviewPage() {
                   </dd>
                 </div>
               </dl>
-              <p className="chart-note">
+              <p className="chart-note" style={{ paddingTop: 0 }}>
                 Alert rules: {data.alert_rules.enabled} enabled of {data.alert_rules.total}. Counts
                 are computed by the API over every resource, not just the list shown.
               </p>

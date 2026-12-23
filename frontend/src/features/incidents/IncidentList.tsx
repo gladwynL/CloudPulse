@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Incident } from '../../lib/api/types.ts';
 import { IncidentStatusBadge, SeverityBadge } from '../../components/ui/Badges.tsx';
 import { DateTime, RelativeTime } from '../../components/ui/Time.tsx';
+import { alarmRow } from '../../lib/utils/status.ts';
 
 /** A resource link that degrades to the snapshot name once the resource has been deleted. */
 export function ResourceRef({ incident }: { incident: Incident }) {
@@ -17,24 +18,16 @@ export function ResourceRef({ incident }: { incident: Incident }) {
 /** Compact list for dashboards and resource pages. */
 export function IncidentCompactList({ items }: { items: Incident[] }) {
   return (
-    <ul className="stack" style={{ gap: 0 }}>
+    <ul>
       {items.map((incident) => (
-        <li
-          key={incident.id}
-          className="row"
-          style={{
-            justifyContent: 'space-between',
-            padding: '10px 0',
-            borderBottom: '1px solid var(--border)',
-          }}
-        >
-          <div className="cell-title" style={{ flex: '1 1 240px' }}>
-            <Link to={`/incidents/${incident.id}`}>{incident.title}</Link>
-            <span className="cell-sub">
-              <ResourceRef incident={incident} /> · triggered{' '}
-              <RelativeTime iso={incident.triggered_at} />
-            </span>
-          </div>
+        <li key={incident.id} className="log__entry">
+          <Link to={`/incidents/${incident.id}`} className="log__title">
+            {incident.title}
+          </Link>
+          <span className="cell-sub">
+            <ResourceRef incident={incident} /> · triggered{' '}
+            <RelativeTime iso={incident.triggered_at} />
+          </span>
           <div className="row">
             <SeverityBadge severity={incident.severity} />
             <IncidentStatusBadge status={incident.status} />
@@ -43,6 +36,12 @@ export function IncidentCompactList({ items }: { items: Incident[] }) {
       ))}
     </ul>
   );
+}
+
+/** Active incidents carry their severity colour down the edge of the row; resolved ones do not. */
+function incidentRow({ status, severity }: Incident) {
+  if (status === 'RESOLVED') return {};
+  return alarmRow(severity === 'CRITICAL' ? 'DOWN' : 'DEGRADED');
 }
 
 export function IncidentsTable({ items }: { items: Incident[] }) {
@@ -64,11 +63,11 @@ export function IncidentsTable({ items }: { items: Incident[] }) {
         </thead>
         <tbody>
           {items.map((incident) => (
-            <tr key={incident.id}>
+            <tr key={incident.id} {...incidentRow(incident)}>
               <td data-label="Incident">
-                <Link to={`/incidents/${incident.id}`} style={{ fontWeight: 600 }}>
-                  {incident.title}
-                </Link>
+                <div className="cell-title">
+                  <Link to={`/incidents/${incident.id}`}>{incident.title}</Link>
+                </div>
               </td>
               <td data-label="Severity">
                 <SeverityBadge severity={incident.severity} />

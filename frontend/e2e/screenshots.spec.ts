@@ -14,18 +14,22 @@ import {
  *
  *   E2E_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts
  *
+ * `E2E_SCREENSHOT_MINUTES=40` lets the services run longer first, so the one-hour charts fill up.
+ *
  * It creates four disposable services (healthy, one that goes degraded and recovers, one that
  * stays healthy, and one that is unreachable) plus rules, changes only the URL of its own
  * resource, and deletes everything it created. All names, URLs and numbers are synthetic.
  */
 test.describe('documentation screenshots', () => {
   test.skip(!process.env.E2E_SCREENSHOTS, 'set E2E_SCREENSHOTS=1 to refresh the screenshots');
-  test.describe.configure({ timeout: 900_000 });
+  const MINUTES = Number(process.env.E2E_SCREENSHOT_MINUTES ?? 5);
+  test.describe.configure({ timeout: 600_000 + MINUTES * 60_000 });
   // One consistent desktop size for every desktop capture.
-  test.use({ viewport: { width: 1440, height: 900 } });
+  test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 
   const OUT = '../docs/screenshots';
-  const PHASE_MS = 66_000; // a little over a minute so each phase fills its own 1-minute bucket
+  // At least a little over a minute, so each phase fills its own 1-minute bucket.
+  const phaseMs = (share: number) => Math.max(66_000, MINUTES * 60_000 * share);
 
   test('capture the dashboard through a healthy, degraded and recovered service', async ({
     page,
@@ -123,15 +127,17 @@ test.describe('documentation screenshots', () => {
       };
 
       // Phase 1: healthy
-      await page.waitForTimeout(PHASE_MS);
+      await page.waitForTimeout(phaseMs(0.6));
 
       // Phase 2: degraded (the demo target answers 404 for this path); an incident opens
       await setPaymentsUrl(`${DEMO_TARGET}/missing`);
-      await page.waitForTimeout(PHASE_MS);
+      await page.waitForTimeout(phaseMs(0.25));
       await page.goto('/incidents');
       await expect(
         page.getByRole('link', { name: /Two failed checks in a row on payments-api/ }),
       ).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(500);
+      await shot('incidents');
       await page.getByRole('link', { name: /Two failed checks in a row on payments-api/ }).click();
       await expect(page.getByRole('heading', { name: 'Timeline' })).toBeVisible();
       await page.waitForTimeout(500);
@@ -160,7 +166,7 @@ test.describe('documentation screenshots', () => {
 
       // Phase 3: recovered
       await setPaymentsUrl(`${DEMO_TARGET}/`);
-      await page.waitForTimeout(PHASE_MS);
+      await page.waitForTimeout(phaseMs(0.15));
       // Summary, both charts and the top of the history: the page is long, the story is up here.
       // A taller viewport (not a clipped full-page capture) keeps the sidebar full height.
       await page.setViewportSize({ width: 1440, height: 1100 });

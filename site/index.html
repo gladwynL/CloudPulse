@@ -8,12 +8,12 @@
       name="description"
       content="CloudPulse is a monitoring and observability platform: scheduled HTTP checks, history and metrics, alert rules, incidents and a React dashboard. This is a static showcase of the project."
     />
-    <!-- A static page: no scripts, no network requests of any kind except its own images and CSS. -->
+    <!-- A static page: no scripts, no network requests of any kind except its own images, CSS and font. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <meta name="theme-color" content="#0a0f1f" />
+    <meta name="theme-color" content="#211f2e" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -34,7 +34,7 @@
             <li><a href="#run">Run it</a></li>
             <li>
               <a
-                class="button button--small"
+                class="source"
                 href="https://github.com/gladwynL/CloudPulse"
                 rel="noopener"
                 >Source</a
@@ -49,7 +49,6 @@
       <section class="hero" id="top">
         <div class="wrap hero__grid">
           <div class="hero__copy">
-            <p class="eyebrow">Monitoring · alerting · incident management</p>
             <h1>Know when your services misbehave, and why.</h1>
             <p class="lead">
               CloudPulse checks HTTP services on a schedule, keeps their
@@ -79,19 +78,122 @@
               href="assets/overview.png"
               aria-label="Open the full-size overview screenshot"
             >
-              <span class="frame">
-                <span class="frame__bar" aria-hidden="true"
-                  ><i></i><i></i><i></i
-                ></span>
-                <img
-                  src="assets/overview-hero.png"
-                  width="1000"
-                  height="700"
-                  alt="The CloudPulse overview: resource counts by health status, active incidents, a health distribution bar and a service list sorted by severity."
-                />
-              </span>
+              <img
+                src="assets/overview-hero.png"
+                width="1000"
+                height="700"
+                alt="The CloudPulse overview: resource counts by health status, active incidents, and one recorder channel per service with its response time and check results over the last hour."
+              />
             </a>
           </figure>
+        </div>
+      </section>
+
+      <section class="lifecycle" aria-labelledby="life-title">
+        <div class="wrap">
+          <h2 id="life-title">From a failing check to a resolved incident</h2>
+          <div class="strip">
+            <svg
+              class="strip__paper"
+              viewBox="0 0 1200 190"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <g>
+                <rect class="ok" x="4.5" y="170" width="11" height="8" />
+                <rect class="ok" x="24.5" y="170" width="11" height="8" />
+                <rect class="ok" x="44.5" y="170" width="11" height="8" />
+                <rect class="ok" x="64.5" y="170" width="11" height="8" />
+                <rect class="ok" x="84.5" y="170" width="11" height="8" />
+                <rect class="ok" x="104.5" y="170" width="11" height="8" />
+                <rect class="ok" x="124.5" y="170" width="11" height="8" />
+                <rect class="ok" x="144.5" y="170" width="11" height="8" />
+                <rect class="ok" x="164.5" y="170" width="11" height="8" />
+                <rect class="ok" x="184.5" y="170" width="11" height="8" />
+                <rect class="ok" x="204.5" y="170" width="11" height="8" />
+                <rect class="ok" x="224.5" y="170" width="11" height="8" />
+                <rect class="ok" x="244.5" y="170" width="11" height="8" />
+                <rect class="ok" x="264.5" y="170" width="11" height="8" />
+                <rect class="warn" x="284.5" y="158" width="11" height="20" />
+                <rect class="warn" x="304.5" y="158" width="11" height="20" />
+                <rect class="warn" x="324.5" y="158" width="11" height="20" />
+                <rect class="warn" x="344.5" y="158" width="11" height="20" />
+                <rect class="warn" x="364.5" y="158" width="11" height="20" />
+                <rect class="warn" x="384.5" y="158" width="11" height="20" />
+                <rect class="warn" x="404.5" y="158" width="11" height="20" />
+                <rect class="warn" x="424.5" y="158" width="11" height="20" />
+                <rect class="warn" x="444.5" y="158" width="11" height="20" />
+                <rect class="warn" x="464.5" y="158" width="11" height="20" />
+                <rect class="warn" x="484.5" y="158" width="11" height="20" />
+                <rect class="warn" x="504.5" y="158" width="11" height="20" />
+                <rect class="warn" x="524.5" y="158" width="11" height="20" />
+                <rect class="warn" x="544.5" y="158" width="11" height="20" />
+                <rect class="warn" x="564.5" y="158" width="11" height="20" />
+                <rect class="warn" x="584.5" y="158" width="11" height="20" />
+                <rect class="warn" x="604.5" y="158" width="11" height="20" />
+                <rect class="warn" x="624.5" y="158" width="11" height="20" />
+                <rect class="warn" x="644.5" y="158" width="11" height="20" />
+                <rect class="warn" x="664.5" y="158" width="11" height="20" />
+                <rect class="warn" x="684.5" y="158" width="11" height="20" />
+                <rect class="warn" x="704.5" y="158" width="11" height="20" />
+                <rect class="warn" x="724.5" y="158" width="11" height="20" />
+                <rect class="warn" x="744.5" y="158" width="11" height="20" />
+                <rect class="warn" x="764.5" y="158" width="11" height="20" />
+                <rect class="warn" x="784.5" y="158" width="11" height="20" />
+                <rect class="warn" x="804.5" y="158" width="11" height="20" />
+                <rect class="warn" x="824.5" y="158" width="11" height="20" />
+                <rect class="warn" x="844.5" y="158" width="11" height="20" />
+                <rect class="warn" x="864.5" y="158" width="11" height="20" />
+                <rect class="warn" x="884.5" y="158" width="11" height="20" />
+                <rect class="warn" x="904.5" y="158" width="11" height="20" />
+                <rect class="warn" x="924.5" y="158" width="11" height="20" />
+                <rect class="warn" x="944.5" y="158" width="11" height="20" />
+                <rect class="ok" x="964.5" y="170" width="11" height="8" />
+                <rect class="ok" x="984.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1004.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1024.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1044.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1064.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1084.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1104.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1124.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1144.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1164.5" y="170" width="11" height="8" />
+                <rect class="ok" x="1184.5" y="170" width="11" height="8" />
+              </g>
+              <polyline
+                class="pen"
+                points="10,98 30,91 50,102 70,95 90,104 110,93 130,100 150,89 170,101 190,96 210,103 230,92 250,99 270,94 290,62 310,40 330,54 350,48 370,58 390,59 410,50 430,58 450,60 470,53 490,56 510,61 530,52 550,59 570,50 590,58 610,60 630,53 650,56 670,61 690,52 710,59 730,50 750,58 770,60 790,53 810,56 830,61 850,52 870,59 890,50 910,58 930,60 950,78 970,100 990,89 1010,101 1030,96 1050,103 1070,92 1090,99 1110,94 1130,98 1150,91 1170,102 1190,95"
+              />
+            </svg>
+            <ol class="stages" aria-label="Alert to incident lifecycle">
+              <li class="stage stage--ok">
+                <strong>Check runs</strong>
+                <span>result stored with the latest state</span>
+              </li>
+              <li class="stage stage--warn">
+                <strong>Rule counts</strong>
+                <span>for example 3 unhealthy checks in a row</span>
+              </li>
+              <li class="stage stage--bad">
+                <strong>Incident opens</strong>
+                <span>exactly one per problem</span>
+              </li>
+              <li class="stage stage--warn">
+                <strong>Acknowledged</strong>
+                <span>by hand; does not resolve it</span>
+              </li>
+              <li class="stage stage--ok">
+                <strong>Resolved</strong>
+                <span>automatically after healthy checks</span>
+              </li>
+            </ol>
+          </div>
+          <p class="caption">
+            A drawing of the process, not recorded data. The screenshots below
+            are the real thing.
+          </p>
         </div>
       </section>
 
@@ -113,12 +215,13 @@
               width="1440"
               height="1100"
               loading="lazy"
-              alt="A resource detail page: availability and latency summary, a response-time chart, an availability chart that dips while the service was degraded, and the check history."
+              alt="A resource detail page: availability and latency summary, a response-time chart, an availability chart whose columns turn amber while the service was degraded, and the check history."
             />
             <figcaption>
               <strong>Resource detail.</strong> Summary statistics,
               response-time and availability charts, and cursor-paginated check
-              history. The dip is a service that went degraded and recovered.
+              history. The amber stretch is a service that went degraded and
+              recovered.
             </figcaption>
           </figure>
           <figure>
@@ -155,7 +258,7 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="The overview on a phone: the navigation collapses into a menu button and the counts reflow into two columns."
+                alt="The overview on a phone: the navigation collapses into a menu button and each service becomes a block with its own trace."
               />
               <img
                 src="assets/alert-rules-mobile.png"
@@ -174,60 +277,58 @@
         </div>
       </section>
 
-      <section class="band" aria-labelledby="features-title">
-        <div class="wrap section">
-          <h2 id="features-title">What it does</h2>
-          <ul class="cards">
-            <li>
-              <h3>Scheduled checks</h3>
-              <p>
-                A dedicated worker claims due resources with PostgreSQL leases,
-                so a check never runs twice and a crash is recovered when the
-                lease expires.
-              </p>
-            </li>
-            <li>
-              <h3>History and metrics</h3>
-              <p>
-                Every accepted check is stored atomically with the latest state.
-                Availability, p50/p95 latency and time-bucketed series are
-                served by the API; retention is automatic.
-              </p>
-            </li>
-            <li>
-              <h3>Alerting</h3>
-              <p>
-                Rules are evaluated in the same transaction as the check, with
-                persisted counters, so a restart never loses progress or
-                double-fires.
-              </p>
-            </li>
-            <li>
-              <h3>Incident management</h3>
-              <p>
-                One incident per problem, acknowledgement by hand, automatic
-                resolution on recovery, and a timeline that survives deleting
-                the resource.
-              </p>
-            </li>
-            <li>
-              <h3>Safe by default</h3>
-              <p>
-                An SSRF guard pins resolved addresses and blocks private and
-                metadata ranges, TLS is verified, URLs' query strings are never
-                logged or displayed, and the app binds to loopback.
-              </p>
-            </li>
-            <li>
-              <h3>Operable</h3>
-              <p>
-                Health and readiness probes, JSON logs, a hardened Compose
-                profile, verified backup and restore, and CI that drives the
-                whole system in a browser.
-              </p>
-            </li>
-          </ul>
-        </div>
+      <section class="wrap section" aria-labelledby="features-title">
+        <h2 id="features-title">What it does</h2>
+        <dl class="features">
+          <div>
+            <dt>Scheduled checks</dt>
+            <dd>
+              A dedicated worker claims due resources with PostgreSQL leases, so
+              a check never runs twice and a crash is recovered when the lease
+              expires.
+            </dd>
+          </div>
+          <div>
+            <dt>History and metrics</dt>
+            <dd>
+              Every accepted check is stored atomically with the latest state.
+              Availability, p50/p95 latency and time-bucketed series are served
+              by the API; retention is automatic.
+            </dd>
+          </div>
+          <div>
+            <dt>Alerting</dt>
+            <dd>
+              Rules are evaluated in the same transaction as the check, with
+              persisted counters, so a restart never loses progress or
+              double-fires.
+            </dd>
+          </div>
+          <div>
+            <dt>Incident management</dt>
+            <dd>
+              One incident per problem, acknowledgement by hand, automatic
+              resolution on recovery, and a timeline that survives deleting the
+              resource.
+            </dd>
+          </div>
+          <div>
+            <dt>Safe by default</dt>
+            <dd>
+              An SSRF guard pins resolved addresses and blocks private and
+              metadata ranges, TLS is verified, URLs' query strings are never
+              logged or displayed, and the app binds to loopback.
+            </dd>
+          </div>
+          <div>
+            <dt>Operable</dt>
+            <dd>
+              Health and readiness probes, JSON logs, a hardened Compose
+              profile, verified backup and restore, and CI that drives the whole
+              system in a browser.
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section id="how" class="wrap section" aria-labelledby="how-title">
@@ -269,49 +370,25 @@
           </li>
         </ol>
 
-        <h3>From a failing check to a resolved incident</h3>
-        <ol class="flow flow--states" aria-label="Alert to incident lifecycle">
-          <li class="node node--ok">
-            <strong>Check runs</strong
-            ><span>result stored with the latest state</span>
-          </li>
-          <li class="node node--warn">
-            <strong>Rule counts</strong
-            ><span>for example 3 unhealthy checks in a row</span>
-          </li>
-          <li class="node node--bad">
-            <strong>Incident opens</strong><span>exactly one per problem</span>
-          </li>
-          <li class="node node--warn">
-            <strong>Acknowledged</strong
-            ><span>by hand; does not resolve it</span>
-          </li>
-          <li class="node node--ok">
-            <strong>Resolved</strong
-            ><span>automatically after healthy checks</span>
-          </li>
-        </ol>
-
         <h3>Stack</h3>
-        <ul class="tags" aria-label="Technology">
-          <li>Python 3.12</li>
-          <li>FastAPI</li>
-          <li>SQLAlchemy 2</li>
-          <li>Alembic</li>
-          <li>PostgreSQL 17</li>
-          <li>React 19</li>
-          <li>TypeScript</li>
-          <li>Vite</li>
-          <li>TanStack Query</li>
-          <li>Recharts</li>
-          <li>Docker Compose</li>
-          <li>nginx</li>
-          <li>GitHub Actions</li>
-          <li>Pytest</li>
-          <li>Vitest</li>
-          <li>Playwright</li>
-          <li>axe-core</li>
-        </ul>
+        <dl class="stack" aria-label="Technology">
+          <div>
+            <dt>Backend</dt>
+            <dd>Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17</dd>
+          </div>
+          <div>
+            <dt>Frontend</dt>
+            <dd>React 19, TypeScript, Vite, TanStack Query, Recharts</dd>
+          </div>
+          <div>
+            <dt>Delivery</dt>
+            <dd>Docker Compose, nginx, GitHub Actions</dd>
+          </div>
+          <div>
+            <dt>Testing</dt>
+            <dd>Pytest, Vitest, Playwright, axe-core</dd>
+          </div>
+        </dl>
       </section>
 
       <section id="quality" class="band" aria-labelledby="quality-title">
@@ -325,7 +402,7 @@
               >
             </li>
             <li>
-              <strong>225</strong
+              <strong>236</strong
               ><span>frontend component and contract tests</span>
             </li>
             <li>
