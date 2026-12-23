@@ -39,6 +39,7 @@ function Stat({
   to,
   hint,
   alarm,
+  share,
 }: {
   label: string;
   value: number;
@@ -48,9 +49,16 @@ function Stat({
   hint?: string;
   /** Draws the figure itself in the status colour: something needs attention. */
   alarm?: boolean;
+  /** Percent of the fleet, drawn along the top edge. */
+  share?: number;
 }) {
   return (
     <Link to={to} className={`stat${tone ? ` tone-${tone}` : ''}`}>
+      {share !== undefined && (
+        <span className="stat__share" aria-hidden="true">
+          <span style={{ width: `${share}%` }} />
+        </span>
+      )}
       <span className="stat__label">
         {Icon && <Icon size={15} aria-hidden="true" />}
         {label}
@@ -70,7 +78,7 @@ const SEGMENTS: { status: ResourceStatus; label: string; tone: string; icon: Luc
   { status: 'UNKNOWN', label: 'Unknown', tone: 'unknown', icon: CircleHelp },
 ];
 
-/** The latest status of every resource: a proportional rule over the four counts it is made of. */
+/** The latest status of every resource: four counts, each with its share of the fleet. */
 export function HealthDistribution({
   counts,
   total,
@@ -81,19 +89,11 @@ export function HealthDistribution({
   const summary = SEGMENTS.map((s) => `${counts[s.status]} ${s.label.toLowerCase()}`).join(', ');
   return (
     <div className="band__health">
-      <div
-        className="dist"
+      <span
+        className="sr-only"
         role="img"
         aria-label={`Health distribution of ${total} resources: ${summary}`}
-      >
-        {SEGMENTS.filter((s) => counts[s.status] > 0).map((s) => (
-          <span
-            key={s.status}
-            className={`dist__seg tone-${s.tone}`}
-            style={{ width: `${(counts[s.status] / total) * 100}%` }}
-          />
-        ))}
-      </div>
+      />
       <div className="band__statuses">
         {SEGMENTS.map((s) => (
           <Stat
@@ -104,6 +104,7 @@ export function HealthDistribution({
             tone={s.tone}
             to={`/resources?status=${s.status}`}
             hint={`(${formatPercent((counts[s.status] / total) * 100)})`}
+            share={(counts[s.status] / total) * 100}
             alarm={(s.status === 'DOWN' || s.status === 'DEGRADED') && counts[s.status] > 0}
           />
         ))}

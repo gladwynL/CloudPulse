@@ -223,14 +223,13 @@
 }
 
 .band__health {
-  display: grid;
-  grid-template-rows: auto 1fr;
   min-width: 0;
 }
 
 .band__statuses {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 100%;
 }
 
 .band__statuses > * + * {
@@ -238,6 +237,7 @@
 }
 
 .stat {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 2px;
@@ -292,16 +292,17 @@ a.stat:hover .stat__label {
   color: var(--text-subtle);
 }
 
-/* The proportional rule across the four status readings. */
-.dist {
-  display: flex;
-  gap: 1px;
-  height: 8px;
-  background: var(--surface);
+/* Each status fills the top edge of its own cell by its share of the fleet. */
+.stat__share {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--border);
 }
 
-.dist__seg {
-  min-width: 4px;
+.stat__share > span {
+  display: block;
+  height: 100%;
   background: var(--tone-fill);
   transition: width 0.3s ease;
 }
@@ -578,6 +579,8 @@ a.stat:hover .stat__label {
     padding: 0;
     border: solid var(--grid-major);
     border-width: 1px 0;
+    background-color: var(--surface);
+    margin-left: 4px;
   }
   .channels td.num {
     text-align: left;
@@ -1148,6 +1151,16 @@ a.stat:hover .stat__label {
   height: 150px;
 }
 
+/* Beside the full column of readings, the lanes grow to the same height. */
+@media (min-width: 1101px) {
+  .chart {
+    height: 312px;
+  }
+  .chart--short {
+    height: 210px;
+  }
+}
+
 .chart-note {
   max-width: 100ch;
   font-size: 0.8125rem;
@@ -1409,9 +1422,9 @@ a.stat:hover .stat__label {
   animation: rise 0.16s ease-out;
 }
 
+/* Movement only: fading text would pass through low contrast on the way in. */
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
 }
