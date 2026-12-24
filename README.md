@@ -201,7 +201,7 @@ The detailed semantics are in the [monitoring guide](#monitoring-guide),
 | Layer | What | Count / tool |
 | --- | --- | --- |
 | Backend | unit and PostgreSQL integration tests (leases, atomicity, alert concurrency, retention, SSRF, deployment tooling) | 764 tests, Pytest |
-| Frontend | components, API-client contract (404/409/422/503/network), forms, pages, charts, routing | 225 tests, Vitest + Testing Library |
+| Frontend | components, API-client contract (404/409/422/503/network), forms, pages, charts, routing | 236 tests, Vitest + Testing Library |
 | Browser | the full workflow, outage behaviour, responsive layout, WCAG A/AA (axe-core), the showcase site | 38 tests, Playwright |
 | Stack | check, alert, incident, restart-recovery loop on real containers | `scripts/smoke_test.py` |
 
@@ -821,13 +821,13 @@ sequential scan. These are small local numbers, not a capacity claim.
 ![Overview](docs/screenshots/overview.png)
 
 The dashboard is a single-page React app (served at <http://localhost:3000>) that uses only the
-REST API described above; nothing is mocked and no data is invented. It has a dark-first design,
-works from 375 px phones to wide desktops, and every status is shown with an icon and a text label,
+REST API described above; nothing is mocked and no data is invented. It is drawn as a
+chart recorder (light paper, blue pen traces, colour reserved for status), works from 375 px phones to wide desktops, and every status is shown with an icon and a text label,
 never colour alone.
 
 | Route | What it shows |
 | --- | --- |
-| `/` | Overview: exact counts for every resource status, active incidents, firing rules, a health distribution, the most severe services first, recent incidents, API/database state |
+| `/` | Overview: exact counts for every resource status, active incidents, firing rules, a health distribution, the most severe services first with their last hour of response times and check results, recent incidents, API/database state |
 | `/resources` | Searchable, filterable, paginated list; add, edit, enable/disable, delete (with confirmation), manual check |
 | `/resources/:id` | Current state; availability and latency summary; response-time and availability charts for 1 h, 24 h, 7 d, 30 d; check history with cursor pagination; the resource's rules and incidents |
 | `/alerts` | All alert rules with state and counters; create, edit, enable/disable, delete with type-specific forms |
@@ -1188,7 +1188,7 @@ The Playwright spec serves the build under the same `/CloudPulse/` subpath GitHu
 that every image decodes, nothing is requested from outside the site, there are no console errors,
 navigation works, and nothing overflows at phone, tablet and desktop widths.
 
-To refresh the screenshots from the real dashboard (about four minutes; it creates and removes a
+To refresh the screenshots from the real dashboard (about five minutes, or longer for fuller charts with `E2E_SCREENSHOT_MINUTES=40`; it creates and removes a
 disposable service): start the stack with the demo target, then
 `E2E_SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts` from `frontend/`.
 Review the images for anything sensitive before committing them.

@@ -7,24 +7,21 @@ const LABELS: Record<Connectivity, { tone: string; short: string; long: string }
   offline: { tone: 'down', short: 'Offline', long: 'API unreachable' },
 };
 
-/** Live backend connectivity: polls /health and /ready. Text + dot, never colour alone. */
-export function ApiStatusPill() {
+/** Live backend connectivity: polls /health and /ready. Text + lamp, never colour alone. */
+export function ApiStatus() {
   const { connectivity, data } = useSystemStatus();
   const { tone, short, long } = LABELS[connectivity];
   const checked = data ? new Date(data.checkedAt).toLocaleTimeString() : 'not yet';
   return (
     <span
-      className={`api-pill tone-${tone}`}
+      className={`api-status tone-${tone}`}
       role="status"
       aria-label={`${long}. Last checked ${checked}.`}
       title={`${long} · last checked ${checked}`}
       data-connectivity={connectivity}
     >
-      <span className="status-dot" aria-hidden="true" />
-      <span aria-hidden="true">
-        <span className="api-pill__text-long">API </span>
-        {short}
-      </span>
+      <span className="api-status__lamp" aria-hidden="true" />
+      <span aria-hidden="true">API {short.toLowerCase()}</span>
     </span>
   );
 }

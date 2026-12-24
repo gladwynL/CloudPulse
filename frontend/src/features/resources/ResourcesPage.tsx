@@ -13,6 +13,7 @@ import { RelativeTime } from '../../components/ui/Time.tsx';
 import { errorMessage } from '../../lib/api/client.ts';
 import type { Resource, ResourceStatus } from '../../lib/api/types.ts';
 import { displayTarget, formatInterval, formatMs } from '../../lib/utils/format.ts';
+import { alarmRow } from '../../lib/utils/status.ts';
 import { ResourceFormModal } from './ResourceFormModal.tsx';
 import { useDeleteResource, useResources } from './hooks.ts';
 import { useResourceActions } from './useResourceActions.ts';
@@ -36,7 +37,7 @@ function ResourceRow({
   const { runCheck, toggleEnabled, checking, toggling } = useResourceActions(resource);
   const name = resource.name;
   return (
-    <tr>
+    <tr {...alarmRow(resource.current_status)}>
       <td data-label="Name">
         <div className="cell-title">
           <Link to={`/resources/${resource.id}`}>{name}</Link>
@@ -218,17 +219,12 @@ export function ResourcesPage() {
           <label className="field__label" htmlFor="resource-search">
             Search by name
           </label>
-          <div style={{ position: 'relative' }}>
-            <Search
-              size={15}
-              aria-hidden="true"
-              style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-subtle)' }}
-            />
+          <div className="search__box">
+            <Search size={15} aria-hidden="true" />
             <input
               id="resource-search"
               type="search"
               className="input"
-              style={{ paddingLeft: 34 }}
               placeholder="Search resources"
               value={search}
               onChange={(e) => setDraft(e.target.value)}

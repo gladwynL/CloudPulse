@@ -85,6 +85,21 @@ export function tickFormatter(windowMs: number): (t: number) => string {
   return (t) => formatter.format(new Date(t));
 }
 
+const MINUTE = 60_000;
+const TICK_STEPS = [10, 15, 30, 60, 180, 240, 360, 720, 1440, 2880, 5760, 10080].map(
+  (m) => m * MINUTE,
+);
+
+/** Axis ticks on round local times (every 10 minutes, 4 hours, day...), at most seven of them. */
+export function timeTicks(start: number, end: number): number[] {
+  const step = TICK_STEPS.find((s) => (end - start) / s <= 7) ?? end - start;
+  const offset = new Date(start).getTimezoneOffset() * MINUTE;
+  const ticks: number[] = [];
+  for (let t = Math.ceil((start - offset) / step) * step + offset; t <= end; t += step)
+    ticks.push(t);
+  return ticks;
+}
+
 export const tooltipTime = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',

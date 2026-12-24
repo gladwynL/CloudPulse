@@ -27,7 +27,7 @@ SITE_DIR = REPO_ROOT / "site"
 SCREENSHOT_DIR = REPO_ROOT / "docs" / "screenshots"
 DEFAULT_OUT = REPO_ROOT / "_site"
 
-ALLOWED_EXTENSIONS = {".html", ".css", ".svg", ".png", ".ico", ".txt"}
+ALLOWED_EXTENSIONS = {".html", ".css", ".svg", ".png", ".ico", ".txt", ".woff2"}
 ALLOWED_ABSOLUTE_PREFIXES = ("https://github.com/gladwynL/CloudPulse",)
 MAX_IMAGE_BYTES = 700_000
 MAX_SITE_BYTES = 4_000_000

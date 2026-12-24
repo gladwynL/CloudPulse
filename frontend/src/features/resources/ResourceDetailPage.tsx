@@ -1,7 +1,12 @@
 import { Pause, Pencil, Play, Plus, RefreshCw, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AvailabilityChart, LatencyChart } from '../../components/charts/TimeSeriesCharts.tsx';
+import {
+  AvailabilityChart,
+  AvailabilityKey,
+  LatencyChart,
+  LatencyKey,
+} from '../../components/charts/TimeSeriesCharts.tsx';
 import {
   AlertStateBadge,
   EnabledBadge,
@@ -127,55 +132,53 @@ function Header({ resource }: { resource: Resource }) {
 
 function CurrentState({ resource }: { resource: Resource }) {
   return (
-    <section className="card" aria-labelledby="state-title">
-      <div className="card__header">
-        <h2 id="state-title">Current state</h2>
-      </div>
-      <div className="card__body">
-        <dl className="kv">
-          <div className="kv__item">
-            <dt>Latest response</dt>
-            <dd>
-              {formatMs(resource.last_response_time_ms)}
-              {resource.last_http_status_code !== null && (
-                <span className="cell-sub">HTTP {resource.last_http_status_code}</span>
-              )}
-            </dd>
+    <section aria-labelledby="state-title">
+      <h2 id="state-title" className="sr-only">
+        Current state
+      </h2>
+      <dl className="kv kv--strip">
+        <div className="kv__item">
+          <dt>Latest response</dt>
+          <dd>
+            {formatMs(resource.last_response_time_ms)}
+            {resource.last_http_status_code !== null && (
+              <span className="cell-sub">HTTP {resource.last_http_status_code}</span>
+            )}
+          </dd>
+        </div>
+        <div className="kv__item">
+          <dt>Last checked</dt>
+          <dd>
+            <RelativeTime iso={resource.last_checked_at} />
+            <span className="cell-sub">
+              <DateTime iso={resource.last_checked_at} empty="" />
+            </span>
+          </dd>
+        </div>
+        <div className="kv__item">
+          <dt>Next check</dt>
+          <dd>
+            {resource.is_enabled ? (
+              <RelativeTime iso={resource.next_check_at} empty="pending" />
+            ) : (
+              'Monitoring disabled'
+            )}
+          </dd>
+        </div>
+        <div className="kv__item">
+          <dt>Check settings</dt>
+          <dd>
+            every {formatInterval(resource.check_interval_seconds)}, {resource.timeout_seconds}s
+            timeout, expects HTTP {resource.expected_status_code}
+          </dd>
+        </div>
+        {resource.last_error && (
+          <div className="kv__item kv__item--wide">
+            <dt>Last error</dt>
+            <dd>{resource.last_error}</dd>
           </div>
-          <div className="kv__item">
-            <dt>Last checked</dt>
-            <dd>
-              <RelativeTime iso={resource.last_checked_at} />
-              <span className="cell-sub">
-                <DateTime iso={resource.last_checked_at} empty="" />
-              </span>
-            </dd>
-          </div>
-          <div className="kv__item">
-            <dt>Next check</dt>
-            <dd>
-              {resource.is_enabled ? (
-                <RelativeTime iso={resource.next_check_at} empty="pending" />
-              ) : (
-                'Monitoring disabled'
-              )}
-            </dd>
-          </div>
-          <div className="kv__item">
-            <dt>Check settings</dt>
-            <dd>
-              every {formatInterval(resource.check_interval_seconds)}, {resource.timeout_seconds}s
-              timeout, expects HTTP {resource.expected_status_code}
-            </dd>
-          </div>
-          {resource.last_error && (
-            <div className="kv__item" style={{ gridColumn: '1 / -1' }}>
-              <dt>Last error</dt>
-              <dd>{resource.last_error}</dd>
-            </div>
-          )}
-        </dl>
-      </div>
+        )}
+      </dl>
     </section>
   );
 }
@@ -190,8 +193,48 @@ function Charts({
   const summary = useSummary(resourceId, period);
   const series = useTimeseries(resourceId, period);
   return (
-    <>
-      <section className="section" aria-labelledby="summary-title">
+    <div className="recorder">
+      <div className="recorder__lanes">
+        <section className="lane" aria-labelledby="latency-title">
+          <div className="section__header">
+            <h2 id="latency-title">Response time</h2>
+            <LatencyKey />
+            <span className="section__aside">
+              {series.data ? `${series.data.interval} buckets` : ''}
+            </span>
+          </div>
+          {series.isPending ? (
+            <LoadingState label="Loading chart…" />
+          ) : series.isError ? (
+            <ErrorState error={series.error} onRetry={() => void series.refetch()} />
+          ) : (
+            <>
+              <LatencyChart series={series.data} />
+              <p className="chart-note">Gaps mean no observations in that bucket, not downtime.</p>
+            </>
+          )}
+        </section>
+        <section className="lane" aria-labelledby="avail-title">
+          <div className="section__header">
+            <h2 id="avail-title">Availability</h2>
+            <AvailabilityKey />
+            <span className="section__aside">check-based</span>
+          </div>
+          {series.isPending ? (
+            <LoadingState label="Loading chart…" />
+          ) : series.isError ? (
+            <ErrorState error={series.error} onRetry={() => void series.refetch()} />
+          ) : (
+            <>
+              <AvailabilityChart series={series.data} />
+              <p className="chart-note">
+                Percent of checks in each bucket that were healthy. Not continuous uptime.
+              </p>
+            </>
+          )}
+        </section>
+      </div>
+      <section className="recorder__readings section" aria-labelledby="summary-title">
         <h2 id="summary-title">Summary · {periodById(period).label.toLowerCase()}</h2>
         {summary.isPending ? (
           <LoadingState label="Loading summary…" />
@@ -201,51 +244,7 @@ function Charts({
           <MetricsSummary summary={summary.data} />
         )}
       </section>
-      <div className="grid-2">
-        <section className="card" aria-labelledby="latency-title">
-          <div className="card__header">
-            <h2 id="latency-title">Response time</h2>
-            <span className="card__subtitle">
-              {series.data ? `${series.data.interval} buckets` : ''}
-            </span>
-          </div>
-          <div className="card__body stack">
-            {series.isPending ? (
-              <LoadingState label="Loading chart…" />
-            ) : series.isError ? (
-              <ErrorState error={series.error} onRetry={() => void series.refetch()} />
-            ) : (
-              <>
-                <LatencyChart series={series.data} />
-                <p className="chart-note">
-                  Gaps mean no observations in that bucket, not downtime.
-                </p>
-              </>
-            )}
-          </div>
-        </section>
-        <section className="card" aria-labelledby="avail-title">
-          <div className="card__header">
-            <h2 id="avail-title">Availability</h2>
-            <span className="card__subtitle">check-based</span>
-          </div>
-          <div className="card__body stack">
-            {series.isPending ? (
-              <LoadingState label="Loading chart…" />
-            ) : series.isError ? (
-              <ErrorState error={series.error} onRetry={() => void series.refetch()} />
-            ) : (
-              <>
-                <AvailabilityChart series={series.data} />
-                <p className="chart-note">
-                  Percent of checks in each bucket that were healthy. Not continuous uptime.
-                </p>
-              </>
-            )}
-          </div>
-        </section>
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -255,14 +254,14 @@ function RulesPanel({ resource }: { resource: Resource }) {
   const [creating, setCreating] = useState(false);
   const limit = overview.data?.limits.max_rules_per_resource;
   return (
-    <section className="card" aria-labelledby="rules-title">
-      <div className="card__header">
+    <section className="log" aria-labelledby="rules-title">
+      <div className="log__header">
         <h2 id="rules-title">Alert rules</h2>
         <Button small onClick={() => setCreating(true)}>
           <Plus size={14} aria-hidden="true" /> Add rule
         </Button>
       </div>
-      <div className="card__body stack">
+      <div className="log__body">
         {rules.isPending ? (
           <LoadingState label="Loading rules…" />
         ) : rules.isError ? (
@@ -270,23 +269,17 @@ function RulesPanel({ resource }: { resource: Resource }) {
         ) : rules.data.items.length === 0 ? (
           <p className="muted">No alert rules on this resource yet.</p>
         ) : (
-          <ul className="stack" style={{ gap: 0 }}>
+          <ul>
             {rules.data.items.map((rule) => (
-              <li
-                key={rule.id}
-                className="cell-title"
-                style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}
-              >
-                <span className="row" style={{ justifyContent: 'space-between' }}>
-                  <strong>{rule.name}</strong>
-                  <span className="row">
-                    <SeverityBadge severity={rule.severity} />
-                    <AlertStateBadge state={rule.current_state} />
-                  </span>
-                </span>
+              <li key={rule.id} className="log__entry">
+                <strong className="log__title">{rule.name}</strong>
                 <span className="cell-sub">
                   {describeTrigger(rule)}
                   {!rule.is_enabled && ' · disabled'}
+                </span>
+                <span className="row">
+                  <SeverityBadge severity={rule.severity} />
+                  <AlertStateBadge state={rule.current_state} />
                 </span>
               </li>
             ))}
@@ -306,12 +299,12 @@ function IncidentsPanel({ resourceId }: { resourceId: string }) {
   const incidents = useIncidentList({ resource_id: resourceId });
   const items = incidents.data?.pages[0]?.items.slice(0, 5) ?? [];
   return (
-    <section className="card" aria-labelledby="inc-title">
-      <div className="card__header">
+    <section className="log" aria-labelledby="inc-title">
+      <div className="log__header">
         <h2 id="inc-title">Recent incidents</h2>
         <Link to={`/incidents?state=all&resource=${resourceId}`}>View all</Link>
       </div>
-      <div className="card__body">
+      <div className="log__body">
         {incidents.isPending ? (
           <LoadingState label="Loading incidents…" />
         ) : incidents.isError ? (
@@ -377,35 +370,37 @@ export function ResourceDetailPage() {
 
       <CurrentState resource={data} />
 
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h2>Performance</h2>
-        <span className="row">
-          <Refreshing active={resource.isFetching} />
-          <PeriodSelect
-            value={period}
-            onChange={(next) =>
-              setParams(
-                (current) => {
-                  const nextParams = new URLSearchParams(current);
-                  nextParams.set('period', next);
-                  return nextParams;
-                },
-                { replace: true },
-              )
-            }
-          />
-          <Button
-            small
-            iconOnly
-            aria-label="Refresh resource data"
-            onClick={() => void resource.refetch()}
-          >
-            <RefreshCw size={14} aria-hidden="true" />
-          </Button>
-        </span>
-      </div>
+      <div className="section">
+        <div className="row row--between">
+          <h2>Performance</h2>
+          <span className="row">
+            <Refreshing active={resource.isFetching} />
+            <PeriodSelect
+              value={period}
+              onChange={(next) =>
+                setParams(
+                  (current) => {
+                    const nextParams = new URLSearchParams(current);
+                    nextParams.set('period', next);
+                    return nextParams;
+                  },
+                  { replace: true },
+                )
+              }
+            />
+            <Button
+              small
+              iconOnly
+              aria-label="Refresh resource data"
+              onClick={() => void resource.refetch()}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+            </Button>
+          </span>
+        </div>
 
-      <Charts resourceId={data.id} period={period} />
+        <Charts resourceId={data.id} period={period} />
+      </div>
 
       <div className="grid-main-side">
         <section className="section" aria-labelledby="history-title">
@@ -414,7 +409,7 @@ export function ResourceDetailPage() {
           </h2>
           <HistoryTable resourceId={data.id} period={period} />
         </section>
-        <div className="stack" style={{ gap: 'var(--space-4)' }}>
+        <div className="stack stack--loose">
           <RulesPanel resource={data} />
           <IncidentsPanel resourceId={data.id} />
         </div>

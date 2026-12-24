@@ -6,14 +6,16 @@ function Metric({
   value,
   hint,
   tone,
+  lead,
 }: {
   label: string;
   value: string;
   hint?: string;
   tone?: string;
+  lead?: boolean;
 }) {
   return (
-    <div className="stat" style={tone ? { ['--tone' as string]: `var(--${tone})` } : undefined}>
+    <div className={`stat${lead ? ' stat--lead' : ''}${tone ? ` tone-${tone}` : ''}`}>
       <span className="stat__label">{label}</span>
       <span className="stat__value">{value}</span>
       {hint && <span className="stat__hint">{hint}</span>}
@@ -21,41 +23,25 @@ function Metric({
   );
 }
 
+function availabilityTone(percent: number | null): string | undefined {
+  if (percent === null) return undefined;
+  if (percent >= 99) return 'healthy';
+  return percent >= 90 ? 'degraded' : 'down';
+}
+
 /**
- * Availability here is **observation-based**: healthy checks divided by all checks in the period.
- * It is not continuously measured uptime, and nothing is assumed about the time between checks.
+ * The readings beside the recorder lanes. Availability here is **observation-based**: healthy checks
+ * divided by all checks in the period. It is not continuously measured uptime, and nothing is
+ * assumed about the time between checks.
  */
 export function MetricsSummary({ summary }: { summary: Summary }) {
   const { checks, latency } = summary;
   const none = checks.total === 0;
   return (
-    <div className="stack">
-      <div className="grid-stats">
+    <div className="readings">
+      <div className="readings__group">
         <Metric
-          label="Availability"
-          value={formatPercent(summary.availability_percent)}
-          tone={
-            summary.availability_percent === null
-              ? undefined
-              : summary.availability_percent >= 99
-                ? 'healthy'
-                : summary.availability_percent >= 90
-                  ? 'degraded'
-                  : 'down'
-          }
-          hint={
-            none
-              ? 'no checks in this period'
-              : `${checks.healthy} of ${checks.total} checks healthy`
-          }
-        />
-        <Metric label="Total checks" value={formatCount(checks.total)} />
-        <Metric label="Healthy" value={formatCount(checks.healthy)} tone="healthy" />
-        <Metric label="Degraded" value={formatCount(checks.degraded)} tone="degraded" />
-        <Metric label="Down" value={formatCount(checks.down)} tone="down" />
-      </div>
-      <div className="grid-stats">
-        <Metric
+          lead
           label="Average latency"
           value={formatMs(latency.avg_ms)}
           hint={`${formatCount(latency.samples)} responses`}
@@ -64,6 +50,23 @@ export function MetricsSummary({ summary }: { summary: Summary }) {
         <Metric label="p95" value={formatMs(latency.p95_ms)} />
         <Metric label="Min" value={formatMs(latency.min_ms)} />
         <Metric label="Max" value={formatMs(latency.max_ms)} />
+      </div>
+      <div className="readings__group">
+        <Metric
+          lead
+          label="Availability"
+          value={formatPercent(summary.availability_percent)}
+          tone={availabilityTone(summary.availability_percent)}
+          hint={
+            none
+              ? 'no checks in this period'
+              : `${checks.healthy} of ${checks.total} checks healthy`
+          }
+        />
+        <Metric label="Total checks" value={formatCount(checks.total)} />
+        <Metric label="Healthy" value={formatCount(checks.healthy)} />
+        <Metric label="Degraded" value={formatCount(checks.degraded)} />
+        <Metric label="Down" value={formatCount(checks.down)} />
       </div>
       <p className="chart-note">
         Availability counts a check as healthy only when it returned the expected status; degraded

@@ -275,7 +275,7 @@ is no backend-for-frontend.
 | `components/ui`, `components/layout`, `components/charts` | Shared primitives (badges, dialogs built on native `<dialog>`, fields, states, pagers), the app shell, chart wrappers |
 | `lib/api` | Wire types mirroring the backend schemas, the typed client (timeout, cancellation, error classification), one function per endpoint |
 | `lib/` | Polling config, query client and keys, formatting and rule-description helpers |
-| `styles/` | Design tokens (dark first, light supported) and plain CSS |
+| `styles/` | Design tokens (paper, ink, pen and status colours) and plain CSS; the Archivo font is self-hosted in `assets/fonts/` |
 
 **Routes:** `/`, `/resources`, `/resources/:id`, `/alerts`, `/incidents`, `/incidents/:id` (pages are
 code-split; the chart library loads only with the resource detail page).

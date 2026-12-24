@@ -13,7 +13,9 @@ import { useToast } from '../../components/ui/useToast.ts';
 import { errorMessage } from '../../lib/api/client.ts';
 import type { AlertRuleListItem, AlertSeverity, AlertState } from '../../lib/api/types.ts';
 import { RULE_TYPE_LABELS, describeRecovery, describeTrigger } from '../../lib/utils/rules.ts';
+import { alarmRow } from '../../lib/utils/status.ts';
 import { RuleFormModal } from './RuleFormModal.tsx';
+import { StreakSteps } from './StreakSteps.tsx';
 import { useAllRules, useDeleteRule, useUpdateRule } from './hooks.ts';
 
 const PAGE_SIZE = 25;
@@ -50,10 +52,10 @@ function RuleRow({
     );
 
   return (
-    <tr>
+    <tr {...(rule.current_state === 'FIRING' ? alarmRow('DOWN') : {})}>
       <td data-label="Rule">
         <div className="cell-title">
-          <span style={{ fontWeight: 600 }}>{rule.name}</span>
+          <span className="cell-name">{rule.name}</span>
           {rule.description && (
             <span className="cell-sub truncate" style={{ maxWidth: 240 }}>
               {rule.description}
@@ -77,6 +79,7 @@ function RuleRow({
       <td data-label="State">
         <div className="cell-title">
           <AlertStateBadge state={rule.current_state} />
+          <StreakSteps rule={rule} />
           <span className="cell-sub">
             streak {rule.failure_streak}
             {rule.current_state === 'FIRING'
